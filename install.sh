@@ -589,9 +589,10 @@ cat <<EOF
     (agent/rules/*.md -> ~/.claude/rules, which replace a global
     CLAUDE.md), and ~/.claude/settings.json to the winning
     claude/settings[.<machine>].json.
-    Cursor has no global rules directory: paste the output of
-    $DOTFILES_DIR/agent/render-cursor-rules.sh into
-    Cursor > Settings > Rules once. Details: $DOTFILES_DIR/agent/README.md
+    Providers that read one rules file (Codex, Gemini) or a settings box
+    (Cursor) are not linked: print the rules with
+    $DOTFILES_DIR/agent/render-rules.sh and redirect or paste the output
+    (see agent/README.md). Details: $DOTFILES_DIR/agent/README.md
 
 EOF
 printf '%b' "$RESET"

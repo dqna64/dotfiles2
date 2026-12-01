@@ -44,13 +44,20 @@ in an overlay, else `claude/settings.json` here. The base `claude/settings.json`
 holds the generic permissions and the agent-log hooks, so a machine with no
 `settings.<machine>.json` anywhere works with zero configuration.
 
-**Cursor rules.** Cursor has no global rules directory (User Rules live only in
-Cursor > Settings > Rules), so paste the output of this once per machine, and
-again after rules change:
+**Rules for single-file providers.** Codex reads `~/.codex/AGENTS.md`, Gemini CLI
+reads `~/.gemini/GEMINI.md`, and Cursor's global rules are a text box in
+Cursor > Settings > Rules. None has a rules directory, so nothing is linked for
+them. `render-rules.sh` prints every repo's `agent/rules/*.md` as one document to
+stdout, and you choose the destination:
 
 ```bash
-"$DOTFILES_DIR/agent/render-cursor-rules.sh"        # | pbcopy on macOS
+"$DOTFILES_DIR/agent/render-rules.sh" | pbcopy                 # Cursor: paste into Settings > Rules
+"$DOTFILES_DIR/agent/render-rules.sh" > ~/.codex/AGENTS.md     # Codex
+"$DOTFILES_DIR/agent/render-rules.sh" > ~/.gemini/GEMINI.md    # Gemini CLI
 ```
+
+The output is a snapshot, so re-run it after rules change. Nothing detects a stale
+copy.
 
 The sync is idempotent, per-item (foreign items in those directories are left
 alone), non-destructive (an existing item with the same name is skipped with a

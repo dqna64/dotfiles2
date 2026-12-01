@@ -22,8 +22,8 @@
 #           ~/.agents/skills (Gemini also reads ~/.gemini/skills).
 #   rules:  Claude ~/.claude/rules is the only provider with a rules directory.
 #           Codex (~/.codex/AGENTS.md) and Gemini (~/.gemini/GEMINI.md) read one
-#           file, and Cursor's global rules are a Settings text box (paste the
-#           output of agent/render-cursor-rules.sh), so none is linked.
+#           file, and Cursor's global rules are a Settings text box, so none is
+#           linked; agent/render-rules.sh prints the rules for those.
 #
 # Run this AFTER install.sh (these aren't installed at install time - you opt in
 # by running this), and re-run it any time you add/remove an item in a repo or
@@ -329,7 +329,7 @@ echo_note "  linked:        $LINKED_NEW new, $LINKED_OK already correct"
 [ "$RELINKED" -gt 0 ] && echo_note "  re-pointed:    $RELINKED"
 [ "$CONFLICTS" -gt 0 ] && echo_warn  "  skipped:       $CONFLICTS existing item(s) left in place (see warnings above)"
 [ "$PRUNED" -gt 0 ] && echo_note "  pruned:        $PRUNED stale link(s)"
-echo_note "  Cursor has no global rules dir: paste  agent/render-cursor-rules.sh  output into Cursor > Settings > Rules once."
+echo_note "  Codex, Gemini and Cursor have no rules dir: agent/render-rules.sh prints the rules for them (see agent/README.md)."
 echo_note "  Re-run this after adding items or 'git pull'. Edits/pulls need no re-run (symlinks point at the repos)."
 
 # Distinct from 1 (error) so a caller can tell "partially synced" from "failed".

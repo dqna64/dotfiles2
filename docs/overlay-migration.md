@@ -23,8 +23,8 @@ in the agent plans repo.
 4. **Run `agent/sync-agent-links.sh`**: skills, output styles, rules, settings
    from every repo. Rules replace the old global `CLAUDE.md`: if
    `~/.claude/CLAUDE.md` or `~/.cursor/rules/claude.mdc` is reported as a
-   dangling link, delete it by hand. Paste `agent/render-cursor-rules.sh`
-   output into Cursor > Settings > Rules once.
+   dangling link, delete it by hand. For Cursor, Codex or Gemini,
+   print the rules with `agent/render-rules.sh` (see `agent/README.md`).
 5. **Run `git/git-setup.sh`** so overlay git/ssh templates are rendered and
    included.
 6. **Clean up the old work scripts directory.** Before the overlays, work
