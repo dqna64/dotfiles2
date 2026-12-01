@@ -67,11 +67,11 @@ done
 echo "  (* = the linked file differs from the resolver's pick; re-run sync-agent-links.sh / install.sh)"
 
 echo "collections:"
-for spec in "claude/skills:*/" "claude/output-styles:*.md" "claude/rules:*.md"; do
+for spec in "agent/skills:*/" "agent/rules:*.md" "claude/output-styles:*.md"; do
 	out="$(collect_collisions "${spec%%:*}" "${spec#*:}" "${ROOTS[@]}")" || { echo "  COLLISION in ${spec%%:*}: $out"; problems=$((problems+1)); }
 done
 out="$(collect_collisions bin "*" "${ROOTS[@]}")" || echo "  bin/: same script name in several repos (the later repo's wins on PATH): $out"
-for tdir in "$HOME/.claude/skills" "$HOME/.cursor/skills" "$HOME/.claude/output-styles" "$HOME/.claude/rules"; do
+for tdir in "$HOME/.claude/skills" "$HOME/.cursor/skills" "$HOME/.agents/skills" "$HOME/.claude/output-styles" "$HOME/.claude/rules"; do
 	[ -d "$tdir" ] || continue
 	ours=0 foreign=0 dangling=0
 	for entry in "$tdir"/*; do

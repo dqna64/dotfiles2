@@ -8,8 +8,8 @@
 #   1. For each symlink install.sh / git-setup.sh creates (~/.zshrc, ~/.zshenv,
 #      ~/.tmux.conf, ~/.config/karabiner/karabiner.json, ~/.config/yabai/yabairc,
 #      ~/.gitignore_global, the ~/.claude/settings.json link, and the per-item
-#      links under ~/.claude/skills, ~/.cursor/skills, ~/.claude/output-styles
-#      and ~/.claude/rules created by claude/sync-agent-links.sh - from the base
+#      links under ~/.claude/skills, ~/.cursor/skills, ~/.agents/skills, ~/.claude/output-styles
+#      and ~/.claude/rules created by agent/sync-agent-links.sh - from the base
 #      repo and every overlay listed in zsh-config),
 #      remove it ONLY
 #      if it is a symlink resolving into $DOTFILES_DIR — i.e. one we know we own.
@@ -277,11 +277,11 @@ if decide "" "Remove the dotfiles symlinks (resolving into $DOTFILES_DIR) and re
 	# ~/.cursor/rules/claude.mdc links are handled by unsync-agent-links.sh below.
 
 	# Agent skills, output styles and rules the user opted into via
-	# claude/sync-agent-links.sh. Delegate to its dedicated reverse script (also
+	# agent/sync-agent-links.sh. Delegate to its dedicated reverse script (also
 	# runnable standalone) so the link-removal logic lives in one place. It only
 	# drops links resolving into the repo and restores backups, leaving the
 	# tool-owned target dirs in place. Forward --dry-run.
-	unsync_links="$DOTFILES_DIR/claude/unsync-agent-links.sh"
+	unsync_links="$DOTFILES_DIR/agent/unsync-agent-links.sh"
 	if [ -x "$unsync_links" ]; then
 		unsync_args=()
 		[ "$DRY_RUN" = "true" ] && unsync_args+=(--dry-run)

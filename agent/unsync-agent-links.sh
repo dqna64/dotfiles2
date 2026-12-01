@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
-# Reverse claude/sync-agent-links.sh: remove the per-item symlinks it created
-# under ~/.claude/skills, ~/.cursor/skills, ~/.claude/output-styles and
+# Reverse agent/sync-agent-links.sh: remove the per-item symlinks it created
+# under ~/.claude/skills, ~/.cursor/skills, ~/.agents/skills, ~/.claude/output-styles and
 # ~/.claude/rules (from the base repo and every overlay), the
 # ~/.claude/settings.json link. The target dirs are tool-owned (Claude / Cursor),
 # so they stay even if empty.
@@ -11,7 +11,7 @@
 #
 # Safety model:
 #   - Only removes symlinks that resolve back into a dotfiles repo's source dir
-#     (claude/skills, claude/output-styles, claude/rules). Foreign items and
+#     (agent/skills, agent/rules, claude/output-styles). Foreign items and
 #     real files/dirs are reported and left untouched.
 #   - After removing a link, restores the newest <dst>.backup_dqna64.<timestamp>
 #     if one exists and the path is free.
@@ -57,7 +57,7 @@ echo_note() {
 }
 
 # Shared safety helpers (do_cmd, canonicalize_path, path_inside,
-# restore_latest_backup). This script lives in claude/, so the lib is one dir
+# restore_latest_backup). This script lives in agent/, so the lib is one dir
 # up.
 COMMON_LIB="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/utils/common.sh"
 if [ ! -r "$COMMON_LIB" ]; then
@@ -75,8 +75,8 @@ usage() {
 	cat <<EOF
 Usage: $0 [options]
 
-Removes the per-item symlinks claude/sync-agent-links.sh created under
-~/.claude/skills, ~/.cursor/skills, and ~/.claude/output-styles (only those
+Removes the per-item symlinks agent/sync-agent-links.sh created under
+~/.claude/skills, ~/.cursor/skills, ~/.agents/skills, ~/.claude/rules and ~/.claude/output-styles (only those
 resolving back into this repo) and restores any backups it moved aside. Leaves
 the (tool-owned) target dirs in place. Safe to re-run; never touches foreign
 items or real files.
@@ -117,7 +117,7 @@ unsync_collection() {
 # === Resolve DOTFILES_DIR
 #
 # Same detection logic as install.sh / uninstall.sh / sync-agent-links.sh:
-# prefer the checkout this script runs from (it lives at claude/ under the repo
+# prefer the checkout this script runs from (it lives at agent/ under the repo
 # root), fall back to the default location, allow an explicit DOTFILES_DIR
 # override.
 default_dotfiles_dir="$HOME/dotfiles_dqna64"
@@ -156,13 +156,16 @@ SKIPPED=0
 
 for r in "${ROOTS[@]}"; do
 	label="$(basename "$r")"
-	unsync_collection "Agent Skills [$label]" "$r/claude/skills" "$HOME/.claude/skills"
-	unsync_collection "Agent Skills [$label]" "$r/claude/skills" "$HOME/.cursor/skills"
+	for t in "$HOME/.claude/skills" "$HOME/.cursor/skills" "$HOME/.agents/skills"; do
+		unsync_collection "Agent Skills [$label]" "$r/agent/skills" "$t"
+		unsync_collection "Agent Skills (old layout) [$label]" "$r/claude/skills" "$t"
+	done
 	unsync_collection "Output styles [$label]" "$r/claude/output-styles" "$HOME/.claude/output-styles"
-	unsync_collection "Claude rules [$label]" "$r/claude/rules" "$HOME/.claude/rules"
+	unsync_collection "Rules [$label]" "$r/agent/rules" "$HOME/.claude/rules"
+	unsync_collection "Rules (old layout) [$label]" "$r/claude/rules" "$HOME/.claude/rules"
 done
 
-# Single-file links created by sync-agent-links.sh (or by hand per claude/README.md).
+# Single-file links created by sync-agent-links.sh (or by hand per agent/README.md).
 echo ""
 echo_success "Single files"
 for f in "$HOME/.claude/settings.json" "$HOME/.claude/CLAUDE.md" "$HOME/.cursor/rules/claude.mdc"; do

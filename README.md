@@ -88,9 +88,9 @@ re-source `.zshrc` after making changes to those files.
    # --- END DQNA64 DOTFILES --- #
    ```
 
-4. **(Optional) Agent config.** `claude/sync-agent-links.sh` links skills,
+4. **(Optional) Agent config.** `agent/sync-agent-links.sh` links skills,
    output styles, rules and settings from this repo and every overlay
-   (`claude/README.md`). VS Code: `vscode/README.md`.
+   (`agent/README.md`). VS Code: `vscode/README.md`.
 
 ## Shell config: `zsh/zshrc.d`
 
@@ -144,7 +144,7 @@ DOTFILES_OVERLAYS=(
 
 Use whatever URL form authenticates on that machine (HTTPS app, SSH host
 alias). Then run `install.sh` (clones missing overlays, runs their
-`install.d/*.sh`, links the single files) and `claude/sync-agent-links.sh`
+`install.d/*.sh`, links the single files) and `agent/sync-agent-links.sh`
 (skills, output styles, rules, settings from every repo).
 
 What an overlay may contain and how it combines with the base (`bin/`,
@@ -163,7 +163,7 @@ git -C ~/dotfiles-work push -u origin main
 ```
 
 It scaffolds the layout, commits it, and prints the `zsh-config` line to add on
-each machine; then run `install.sh` and `claude/sync-agent-links.sh` there.
+each machine; then run `install.sh` and `agent/sync-agent-links.sh` there.
 Moving an existing machine onto this layout: `docs/overlay-migration.md`.
 
 ## Machine logs
@@ -193,7 +193,7 @@ agentlog -s <id>    # one session, by id prefix
 agentlog -a         # every project under the global logs root
 ```
 
-To enable: run `claude/sync-agent-links.sh`, which links `~/.claude/settings.json`
+To enable: run `agent/sync-agent-links.sh`, which links `~/.claude/settings.json`
 to the winning `claude/settings[.<machine>].json` (the base one carries the
 hooks); or copy the `hooks` block into your own settings file. How it works (where logs live, what's captured): `docs/agent-logs.md`.
 
@@ -212,9 +212,9 @@ hooks); or copy the `hooks` block into your own settings file. How it works (whe
 `~/.gitignore_global`, any `~/.claude/*` links, and the optional
 `~/.cursor/rules/claude.mdc` link) and restores the most
 recent `<file>.backup_dqna64.<timestamp>` for each path. It also delegates to
-`claude/unsync-agent-links.sh` to drop any per-item links under `~/.claude/skills`,
+`agent/unsync-agent-links.sh` to drop any per-item links under `~/.claude/skills`,
 `~/.cursor/skills`, and `~/.claude/output-styles` you opted into via
-`claude/sync-agent-links.sh`. It only ever
+`agent/sync-agent-links.sh`. It only ever
 deletes symlinks that resolve back into `$DOTFILES_DIR`, so unrelated user
 config is never touched. It's idempotent.
 

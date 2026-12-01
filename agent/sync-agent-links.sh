@@ -1,38 +1,43 @@
 #!/usr/bin/env bash
 
 # Sync the per-user agent config tracked in this repo AND in every extension repo
-# (overlay) listed in zsh-config into the dirs Claude Code and Cursor read from,
-# one item at a time. Three collections are handled, from each repo root:
+# (overlay) listed in zsh-config into the dirs each coding agent reads from, one
+# item at a time. Provider-neutral items are authored once, under agent/:
 #
-#   Agent Skills (directories):
-#     ~/.claude/skills/<name>          ->  <root>/claude/skills/<name>
-#     ~/.cursor/skills/<name>          ->  <root>/claude/skills/<name>
+#   agent/skills/<name>/   Agent Skills (directories), linked into every provider
+#                          that reads them (SKILL_TARGETS below)
+#   agent/rules/<topic>.md rules (files), linked into every provider that reads a
+#                          directory of rule files (RULE_TARGETS below)
 #
-#   Output styles (files):
-#     ~/.claude/output-styles/<file>   ->  <root>/claude/output-styles/<file>
+# Claude-only items stay under claude/ and are linked into ~/.claude:
 #
-#   Claude rules (files; replace the old single ~/.claude/CLAUDE.md):
-#     ~/.claude/rules/<file>           ->  <root>/claude/rules/<file>
+#   claude/output-styles/<file>   ->  ~/.claude/output-styles/<file>
+#   claude/settings[.<machine>].json -> ~/.claude/settings.json (one winner across
+#                                       repos; utils/common.sh resolve_single)
 #
-# Plus one single-target file: ~/.claude/settings.json -> the winning
-# claude/settings[.<machine>].json across repos (utils/common.sh resolve_single).
-# Cursor has no global rules directory; claude/render-cursor-rules.sh prints the
-# rules for pasting into Cursor's User Rules instead.
+# Best effort per provider: a provider is supported for an item kind only if it
+# has a directory to link into. To add one, append its directory to the matching
+# array below. Known state:
+#   skills: Claude ~/.claude/skills; Cursor ~/.cursor/skills; Codex and Gemini CLI
+#           ~/.agents/skills (Gemini also reads ~/.gemini/skills).
+#   rules:  Claude ~/.claude/rules is the only provider with a rules directory.
+#           Codex (~/.codex/AGENTS.md) and Gemini (~/.gemini/GEMINI.md) read one
+#           file, and Cursor's global rules are a Settings text box (paste the
+#           output of agent/render-cursor-rules.sh), so none is linked.
 #
-# Run this AFTER install.sh (these aren't installed at install time — you opt in
-# by running this), and re-run it any time you add/remove an item in the repo or
-# pull changes on a machine. It's the one command to keep both agents' skills and
-# output styles in sync across every machine these dotfiles live on.
+# Run this AFTER install.sh (these aren't installed at install time - you opt in
+# by running this), and re-run it any time you add/remove an item in a repo or
+# pull changes on a machine. It's the one command that keeps every provider in
+# sync across the machines these dotfiles live on.
 #
-# Why per-item symlinks (not symlinking the whole skills/ or output-styles/ dir):
-#   ~/.claude/skills, ~/.cursor/skills, and ~/.claude/output-styles may already
-#   hold items you installed by hand or that other tools dropped there (e.g. a
-#   foreign ~/.cursor/skills/ast-grep, or an output style you authored locally).
-#   Linking each item individually lets ours live alongside those without
-#   clobbering the directory.
+# Why per-item symlinks (not symlinking the whole directory):
+#   the target dirs may already hold items you installed by hand or that other
+#   tools dropped there (e.g. foreign ~/.agents/skills/ast-grep, or an output
+#   style you authored locally). Linking each item individually lets ours live
+#   alongside those without clobbering the directory.
 #
-# Why symlinks (not copies): editing an item in the repo — or `git pull`ing an
-# update — is instantly reflected on the machine, with nothing to re-copy.
+# Why symlinks (not copies): editing an item in the repo, or `git pull`ing an
+# update, is instantly reflected on the machine, with nothing to re-copy.
 #
 # Safety model:
 #   - Idempotent: re-running converges; links already correct are left alone.
@@ -83,7 +88,7 @@ echo_note() {
 }
 
 # Shared safety helpers (do_cmd, canonicalize_path, path_inside,
-# dotfiles_backup_path). This script lives in claude/, so the lib is one dir up.
+# dotfiles_backup_path). This script lives in agent/, so the lib is one dir up.
 COMMON_LIB="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/utils/common.sh"
 if [ ! -r "$COMMON_LIB" ]; then
 	echo_error "Error: required helper library not found at $COMMON_LIB"
@@ -103,9 +108,9 @@ Usage: $0 [options]
 From the base repo and every extension repo listed in zsh-config
 (DOTFILES_OVERLAYS), symlinks each item of these collections, then prunes our own
 now-stale links:
-  claude/skills/<name>       -> ~/.claude/skills, ~/.cursor/skills
+  agent/skills/<name>        -> ~/.claude/skills, ~/.cursor/skills, ~/.agents/skills
+  agent/rules/*.md           -> ~/.claude/rules
   claude/output-styles/*.md  -> ~/.claude/output-styles
-  claude/rules/*.md          -> ~/.claude/rules
 and links ~/.claude/settings.json to the winning claude/settings[.<machine>].json
 (a real file there is left alone). The same item name in two repos is an error;
 nothing is linked until it is resolved. Safe to re-run; non-destructive to
@@ -163,13 +168,18 @@ sync_collection() {
 	fi
 
 	echo_info "  Pruning stale links that resolve into $src_dir..."
-	prune_stale_links "$src_dir" "$target_dir" "/claude/${src_dir##*/claude/}/"
+	prune_stale_links "$src_dir" "$target_dir" "/$(basename "$(dirname "$src_dir")")/$(basename "$src_dir")/"
 }
+
+# === Provider targets (see the header). One directory per provider that reads
+# that kind of item; add a line to support another provider.
+SKILL_TARGETS=("$HOME/.claude/skills" "$HOME/.cursor/skills" "$HOME/.agents/skills")
+RULE_TARGETS=("$HOME/.claude/rules")
 
 # === Resolve DOTFILES_DIR
 #
 # Same detection logic as install.sh / uninstall.sh: prefer the checkout this
-# script runs from (it lives at claude/ under the repo root), fall back to the
+# script runs from (it lives at agent/ under the repo root), fall back to the
 # default location, allow an explicit DOTFILES_DIR override.
 default_dotfiles_dir="$HOME/dotfiles_dqna64"
 detected_dir=""
@@ -209,7 +219,7 @@ done
 # === Collision check: the same item name in two repos is an error, not a
 # silent last-wins. Nothing is linked until it is resolved.
 collisions=""
-for spec in "claude/skills:*/" "claude/output-styles:*.md" "claude/rules:*.md"; do
+for spec in "agent/skills:*/" "agent/rules:*.md" "claude/output-styles:*.md"; do
 	out="$(collect_collisions "${spec%%:*}" "${spec#*:}" "${ROOTS[@]}" || true)"
 	[ -n "$out" ] && collisions="$collisions${spec%%:*}: $out"$'\n'
 done
@@ -226,7 +236,7 @@ RELINKED=0
 CONFLICTS=0
 PRUNED=0
 
-# === Legacy single-file links from before claude/rules existed
+# === Legacy single-file links from before rules became a directory
 # ~/.claude/CLAUDE.md and ~/.cursor/rules/claude.mdc used to point at
 # claude/CLAUDE.*.md in this repo. Those files are gone (rules replace them).
 # Nothing here is removed, even a dangling link: the user decides (Gordon,
@@ -234,7 +244,7 @@ PRUNED=0
 for legacy in "$HOME/.claude/CLAUDE.md" "$HOME/.cursor/rules/claude.mdc"; do
 	[ -e "$legacy" ] || [ -L "$legacy" ] || continue
 	if [ -L "$legacy" ] && [ ! -e "$legacy" ]; then
-		echo_warn "  $legacy is a dangling link -> $(readlink "$legacy"); claude/rules/ replaced it. Remove it by hand if unwanted."
+		echo_warn "  $legacy is a dangling link -> $(readlink "$legacy"); agent/rules/ replaced it. Remove it by hand if unwanted."
 	elif [ -L "$legacy" ]; then
 		echo_note "  $legacy -> $(readlink "$legacy") exists; the dotfiles use ~/.claude/rules/ instead and leave it alone."
 	else
@@ -242,16 +252,37 @@ for legacy in "$HOME/.claude/CLAUDE.md" "$HOME/.cursor/rules/claude.mdc"; do
 	fi
 done
 
+# === Links from before skills and rules moved from claude/ to agent/
+# A link into <root>/claude/skills or <root>/claude/rules is stale once that repo
+# has moved the item (its target is gone). Prune those first so the new link can
+# take the name; links that still resolve are left alone, and a repo that still
+# has the old layout is reported so it gets migrated.
+for r in "${ROOTS[@]}"; do
+	for kind in skills rules; do
+		if [ -d "$r/claude/$kind" ]; then
+			echo_warn "  $r/claude/$kind still exists: move its items to $r/agent/$kind (git mv), they are no longer synced from there."
+		fi
+		targets=("${SKILL_TARGETS[@]}")
+		[ "$kind" = "rules" ] && targets=("${RULE_TARGETS[@]}")
+		for t in "${targets[@]}"; do
+			prune_stale_links "$r/claude/$kind" "$t" "/claude/$kind/"
+		done
+	done
+done
+
 # === Sync each collection from every root
 #
-# Skills are directories linked into both agents; output styles and rules are
-# files linked into Claude Code only. One call per (root, target dir).
+# One call per (root, target dir). Skills and rules fan out to every provider in
+# the tables above; output styles are Claude-only.
 for r in "${ROOTS[@]}"; do
 	label="$(basename "$r")"
-	sync_collection "Agent Skills [$label]" "$r/claude/skills" "*/" "$HOME/.claude/skills"
-	sync_collection "Agent Skills [$label]" "$r/claude/skills" "*/" "$HOME/.cursor/skills"
+	for t in "${SKILL_TARGETS[@]}"; do
+		sync_collection "Agent Skills [$label]" "$r/agent/skills" "*/" "$t"
+	done
+	for t in "${RULE_TARGETS[@]}"; do
+		sync_collection "Rules [$label]" "$r/agent/rules" "*.md" "$t"
+	done
 	sync_collection "Output styles [$label]" "$r/claude/output-styles" "*.md" "$HOME/.claude/output-styles"
-	sync_collection "Claude rules [$label]" "$r/claude/rules" "*.md" "$HOME/.claude/rules"
 done
 
 # === ~/.claude/settings.json: one file, one winner
@@ -298,7 +329,7 @@ echo_note "  linked:        $LINKED_NEW new, $LINKED_OK already correct"
 [ "$RELINKED" -gt 0 ] && echo_note "  re-pointed:    $RELINKED"
 [ "$CONFLICTS" -gt 0 ] && echo_warn  "  skipped:       $CONFLICTS existing item(s) left in place (see warnings above)"
 [ "$PRUNED" -gt 0 ] && echo_note "  pruned:        $PRUNED stale link(s)"
-echo_note "  Cursor has no global rules dir: paste  claude/render-cursor-rules.sh  output into Cursor > Settings > Rules once."
+echo_note "  Cursor has no global rules dir: paste  agent/render-cursor-rules.sh  output into Cursor > Settings > Rules once."
 echo_note "  Re-run this after adding items or 'git pull'. Edits/pulls need no re-run (symlinks point at the repos)."
 
 # Distinct from 1 (error) so a caller can tell "partially synced" from "failed".

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Print every dotfiles repo's claude/rules/*.md as one document, for pasting into
+# Print every dotfiles repo's agent/rules/*.md as one document, for pasting into
 # Cursor: Cursor Settings -> Rules -> User Rules. Cursor reads no global rules
 # directory (only project .cursor/rules and the settings text box), so this is a
 # once-per-machine paste; re-run and re-paste after rules change.
@@ -14,7 +14,7 @@ DOTFILES_DIR="${DOTFILES_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P
 
 shopt -s nullglob
 while IFS= read -r root; do
-	for f in "$root"/claude/rules/*.md; do
+	for f in "$root"/agent/rules/*.md; do
 		printf '<!-- %s -->\n' "${f#"$HOME/"}"
 		cat "$f"
 		printf '\n'

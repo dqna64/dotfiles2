@@ -66,7 +66,7 @@ has config**. Preserve these invariants in any change:
    of truth). `install.sh` keeps a deliberate hand-copy of the format because in
    a `curl | bash` bootstrap it runs before the repo (and `common.sh`) is on
    disk; if you touch the format, keep both in sync.
-   **Exception - agent links** (`claude/sync-agent-links.sh`: skills, output
+   **Exception - agent links** (`agent/sync-agent-links.sh`: skills, output
    styles, anything an agent registers from a directory): an item already at
    a target name is *skipped with a warning* - never replaced, and never
    backed up. Those dirs are shared with hand-written items, and a same-named
@@ -123,16 +123,16 @@ has config**. Preserve these invariants in any change:
 - Always support `--dry-run` (`-n`) for previewing without changes; route real
   filesystem mutations through `do_cmd` so dry-run is honored automatically.
 - Agent links — Agent Skills and Claude output styles (opted into via
-  `claude/sync-agent-links.sh`) — are torn down by delegating to
-  `claude/unsync-agent-links.sh`, where the per-item link-removal logic lives in
+  `agent/sync-agent-links.sh`) — are torn down by delegating to
+  `agent/unsync-agent-links.sh`, where the per-item link-removal logic lives in
   one place, and `uninstall.sh` forwards `--dry-run`. Keep that delegation
   rather than duplicating the link-removal loop.
 
 ## Machine logs
 
 A log of software installed or configured outside this repo. Maintaining it is
-global agent behaviour, driven by `claude/rules/skills.md` (linked into
-`~/.claude/rules/`) and `claude/skills/machine-logs/SKILL.md`, so it applies
+global agent behaviour, driven by `agent/rules/skills.md` (linked into
+`~/.claude/rules/`) and `agent/skills/machine-logs/SKILL.md`, so it applies
 in every repo, not just this one.
 
 How it works: `docs/machine-logs.md`. What this repo owns is small:
@@ -230,10 +230,17 @@ scripts clone at `$HOME/.local/bin/cnv`). Rules to preserve:
 - **`bin/` in any repo is prepended to `PATH`** by `.zshenv` (base first; a
   later overlay's same-named script wins, which `dotdoctor` reports). This
   replaced `WORK_BIN_PATH`; work scripts belong in the work overlay's `bin/`.
-- **Collections add, never override**: `zsh/zshrc.d*`, `claude/skills`,
-  `claude/output-styles`, `claude/rules`. A duplicate item name across repos is
+- **Collections add, never override**: `zsh/zshrc.d*`, `agent/skills`,
+  `agent/rules`, `claude/output-styles`. A duplicate item name across repos is
   an error: `sync-agent-links.sh` links nothing until it is resolved
   (all-or-nothing on purpose, so a half-synced machine cannot hide the clash).
+- **Provider-neutral items live in `agent/`, provider-specific ones in that
+  provider's directory.** Skills and rules are authored once under
+  `agent/skills` and `agent/rules`; `agent/sync-agent-links.sh` links them into
+  every provider that has a directory for them (`SKILL_TARGETS`, `RULE_TARGETS`),
+  best effort. To support a provider, add its directory to the array, don't fork
+  the script. Output styles and `settings*.json` are Claude-only and stay in
+  `claude/`. How it works: `agent/README.md`.
 - **Single files resolve most-specific-first, ties are errors**:
   the machine variant (`settings.<machine>.json`, `.tmux.<machine>.conf`: id
   before the last extension, appended if none) in any repo, then an overlay's
@@ -272,8 +279,8 @@ scripts clone at `$HOME/.local/bin/cnv`). Rules to preserve:
   `unlink_dir_from`; collection-level globbing and presentation stay in the
   callers) — have one implementation there.
   Scripts that always run from a clone on disk — `uninstall.sh`,
-  `git/git-setup.sh`, `claude/sync-agent-links.sh`,
-  `claude/unsync-agent-links.sh` — source it (via a `BASH_SOURCE`-relative path)
+  `git/git-setup.sh`, `agent/sync-agent-links.sh`,
+  `agent/unsync-agent-links.sh` — source it (via a `BASH_SOURCE`-relative path)
   instead of redefining them. `install.sh`
   is the deliberate exception: it must stay fully self-contained for the
   `curl | bash` bootstrap, so it keeps its own copies. Callers must define the

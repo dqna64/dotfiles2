@@ -43,7 +43,7 @@ sorts by timestamp.
 | `utils/agent-log/summarise.sh` | detached, at turn end: one-line model summary, credential redaction |
 | `utils/agent-log/log-path.sh` | resolves the logs directory (above) |
 | `utils/agent-log/render.sh` | the `agentlog` reader |
-| `claude/skills/agent-logs/SKILL.md` | tells agents how to read the logs |
+| `agent/skills/agent-logs/SKILL.md` | tells agents how to read the logs |
 
 Cursor is covered by the same hook entries: it reads `~/.claude/settings.json`
 as a third-party config source, and `agent-log.sh` detects the agent from the

@@ -22,7 +22,7 @@ What an overlay may contain, and how it combines with the base:
 |---|---|---|
 | `bin/` | collection | every repo's `bin/` is prepended to `PATH` by `.zshenv`, base first (a later repo's same-named script wins; `dotdoctor` reports these) |
 | `zsh/zshrc.d/`, `zsh/zshrc.d.<machine>/` | collection | all repos' files are sourced, base first |
-| `claude/skills/`, `claude/output-styles/`, `claude/rules/` | collection | all repos' items are linked; a duplicate name is an error |
+| `agent/skills/`, `agent/rules/`, `claude/output-styles/` | collection | all repos' items are linked; a duplicate name is an error |
 | `claude/settings.json`, `tmux/.tmux.conf`, `karabiner/karabiner.json`, `yabai/yabairc` (+ machine variants: `settings.<machine>.json`, `.tmux.<machine>.conf`, `yabairc.<machine>`) | single file | most specific wins: the machine variant in any repo, else an overlay's file, else the base's; a tie is an error |
 | `install.d/*.sh` | hooks | run by `install.sh` after its own steps |
 | `git/gitconfig.template`, `ssh/config.template` | templates | rendered by `git/git-setup.sh` with the base's `git-identity` values (the only identity source), written next to the template (each overlay's own `.gitignore` must cover them; `new-overlay.sh` writes that and `git-setup.sh` warns if missing), and included from the base's rendered gitconfig (last, so overlay values win) and ssh snippet (first, so overlay Hosts are global); unknown placeholders are an error |

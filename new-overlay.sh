@@ -10,7 +10,7 @@
 #
 # Afterwards: commit and push it, then on every machine that should use it add
 # the printed line to zsh/zsh-config (DOTFILES_OVERLAYS) and run install.sh and
-# claude/sync-agent-links.sh.
+# agent/sync-agent-links.sh.
 
 set -euo pipefail
 
@@ -26,9 +26,9 @@ done
 [ -e "$path" ] && { echo "error: $path already exists" >&2; exit 1; }
 
 name="$(basename "$path")"
-mkdir -p "$path"/{bin,zsh/zshrc.d,claude/skills,claude/output-styles,claude/rules,install.d,.agent_dqna64/plans}
-: > "$path/bin/.keep"; : > "$path/zsh/zshrc.d/.keep"; : > "$path/claude/skills/.keep"; : > "$path/claude/output-styles/.keep"
-: > "$path/claude/rules/.keep"; : > "$path/install.d/.keep"; : > "$path/.agent_dqna64/plans/.keep"
+mkdir -p "$path"/{bin,zsh/zshrc.d,agent/skills,agent/rules,claude/output-styles,install.d,.agent_dqna64/plans}
+: > "$path/bin/.keep"; : > "$path/zsh/zshrc.d/.keep"; : > "$path/agent/skills/.keep"; : > "$path/claude/output-styles/.keep"
+: > "$path/agent/rules/.keep"; : > "$path/install.d/.keep"; : > "$path/.agent_dqna64/plans/.keep"
 
 cat > "$path/README.md" <<README
 # $name
@@ -75,4 +75,4 @@ echo "  2. on each machine that should use it, add to zsh/zsh-config:"
 echo "       DOTFILES_OVERLAYS=("
 echo "         \"${remote:-$path}\""
 echo "       )"
-echo "  3. run install.sh and claude/sync-agent-links.sh there."
+echo "  3. run install.sh and agent/sync-agent-links.sh there."

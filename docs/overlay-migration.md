@@ -20,10 +20,10 @@ in the agent plans repo.
    - Any other variable `zsh-config.example` no longer has can go.
 3. **Run `install.sh`**: clones listed overlays, links the single files,
    runs each overlay's `install.d/*.sh`.
-4. **Run `claude/sync-agent-links.sh`**: skills, output styles, rules, settings
+4. **Run `agent/sync-agent-links.sh`**: skills, output styles, rules, settings
    from every repo. Rules replace the old global `CLAUDE.md`: if
    `~/.claude/CLAUDE.md` or `~/.cursor/rules/claude.mdc` is reported as a
-   dangling link, delete it by hand. Paste `claude/render-cursor-rules.sh`
+   dangling link, delete it by hand. Paste `agent/render-cursor-rules.sh`
    output into Cursor > Settings > Rules once.
 5. **Run `git/git-setup.sh`** so overlay git/ssh templates are rendered and
    included.

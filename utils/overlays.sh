@@ -99,7 +99,7 @@ dotfiles_unread_paths_in() {
 	( cd "$root" && find . -path ./.git -prune -o \( -type f -o -type l \) -print ) 2>/dev/null | sed 's#^\./##' | sort | while IFS= read -r rel; do
 		case "$rel" in
 			bin/*|zsh/zshrc.d/*.zsh|zsh/zshrc.d.*/*.zsh) ;;
-			claude/skills/*/*|claude/output-styles/*.md|claude/rules/*.md) ;;
+			agent/skills/*/*|agent/rules/*.md|claude/output-styles/*.md) ;;
 			claude/settings.json|claude/settings.*.json) ;;
 			tmux/.tmux.conf|tmux/.tmux.*.conf|karabiner/karabiner.json|karabiner/karabiner.*.json|yabai/yabairc|yabai/yabairc.*) ;;
 			install.d/*.sh|git/gitconfig.template|git/dqna64-dotfiles.gitconfig|ssh/config.template|ssh/dqna64-dotfiles.conf) ;;

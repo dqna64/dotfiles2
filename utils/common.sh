@@ -2,7 +2,7 @@
 
 # Shared, safety-critical shell helpers for the dotfiles scripts that run from a
 # cloned checkout on disk (uninstall.sh, git/git-setup.sh,
-# claude/sync-agent-links.sh, claude/unsync-agent-links.sh). Source it via a
+# agent/sync-agent-links.sh, agent/unsync-agent-links.sh). Source it via a
 # BASH_SOURCE-relative path, e.g.:
 #
 #   . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/utils/common.sh"        # repo root
@@ -143,7 +143,7 @@ remove_dir_if_empty() {
 #
 # Building blocks for "mirror a tracked source dir into one or more locations on
 # the machine as per-item symlinks, non-destructively, idempotently, and
-# reversibly". Used by claude/sync-agent-links.sh + claude/unsync-agent-links.sh.
+# reversibly". Used by agent/sync-agent-links.sh + agent/unsync-agent-links.sh.
 #
 # Scope: these are single-item / single-target-dir primitives, kept free of
 # collection framing. The loop over a source dir's contents and the
@@ -214,7 +214,7 @@ symlink_item() {
 # prune_stale_links <src_root> <target_dir> [<ours_pattern>]
 # Remove symlinks in <target_dir> that resolve into <src_root> but whose target
 # no longer exists (renamed/deleted at the source). With <ours_pattern> (e.g.
-# "/claude/skills/"), a dangling link whose raw target contains it is pruned
+# "/agent/skills/"), a dangling link whose raw target contains it is pruned
 # too: that is a leftover from a dotfiles repo that was deleted or unlisted.
 # Foreign links and real files are left alone. `-e` covers dirs and files.
 prune_stale_links() {
@@ -311,7 +311,7 @@ resolve_single() {
 }
 
 # collect_collisions <subdir> <glob> <root>...
-# For a collection (claude/skills "*/", claude/rules "*.md", ...), print any
+# For a collection (agent/skills "*/", agent/rules "*.md", ...), print any
 # item name that more than one root provides, as "name: path path" lines.
 # Returns 1 when there is at least one collision, 0 otherwise. Portable to
 # bash 3.2 (macOS): no associative arrays.

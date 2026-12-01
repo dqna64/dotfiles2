@@ -583,15 +583,15 @@ cat <<EOF
     One command links everything from the base repo and every overlay
     (re-runnable; --dry-run to preview):
 
-      $DOTFILES_DIR/claude/sync-agent-links.sh
+      $DOTFILES_DIR/agent/sync-agent-links.sh
 
-    It links skills (Claude + Cursor), output styles and rules
-    (claude/rules/*.md -> ~/.claude/rules, which replace a global
+    It links skills (Claude, Cursor, and Codex/Gemini via ~/.agents/skills), output styles and rules
+    (agent/rules/*.md -> ~/.claude/rules, which replace a global
     CLAUDE.md), and ~/.claude/settings.json to the winning
     claude/settings[.<machine>].json.
     Cursor has no global rules directory: paste the output of
-    $DOTFILES_DIR/claude/render-cursor-rules.sh into
-    Cursor > Settings > Rules once. Details: $DOTFILES_DIR/claude/README.md
+    $DOTFILES_DIR/agent/render-cursor-rules.sh into
+    Cursor > Settings > Rules once. Details: $DOTFILES_DIR/agent/README.md
 
 EOF
 printf '%b' "$RESET"
