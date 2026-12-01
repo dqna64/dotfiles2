@@ -1,13 +1,14 @@
 ---
 name: cursor-weblink
-description: Generate a cursor:// weblink that opens a repo on this machine remotely in Cursor (via Remote-SSH), for pasting into Slack/etc or opening from a laptop. Use when the user asks for a "cursor link", "cursor weblink", or to "open this repo in Cursor from my laptop/elsewhere". Also covers the case where the editor is on this same machine (then it just runs `cursor <path>`).
+description: Generate a cursor:// weblink and `cursor --remote` CLI command that open a repo on this machine remotely in Cursor (via Remote-SSH), for pasting into Slack/etc or running from a laptop. Use when the user asks for a "cursor link", "cursor weblink", or to "open this repo in Cursor from my laptop/elsewhere". Also covers the case where the editor is on this same machine (then it just runs `cursor <path>`).
 ---
 
 # Cursor Remote-SSH Weblink
 
-Build a `cursor://vscode-remote/ssh-remote+<host>/<path>` link. Clicking it on
-another machine launches Cursor there, connects over Remote-SSH to this
-machine, and opens the given folder.
+Build a `cursor://vscode-remote/ssh-remote+<host>/<path>` link and the matching
+`cursor --remote ssh-remote+<host> <path>` command. Running either on another
+machine launches Cursor there, connects over Remote-SSH to this machine, and
+opens the given folder.
 
 ## Steps
 
@@ -45,35 +46,26 @@ machine, and opens the given folder.
    `zsh/zsh-config.example` if it isn't already there - see
    `utils/shell-var-names.sh` drift checks, which key off variable names).
 
-3. **Build and print the link:**
+3. **Build and print both the weblink and the CLI command:**
 
-   ```
-   cursor://vscode-remote/ssh-remote+<alias><absolute-path>
-   ```
+   - **Weblink** (for clicking in a browser, Slack, or notes - the path already
+     starts with `/`, so no separator between `<alias>` and `<absolute-path>`):
 
-   (the path already starts with `/`, so no extra separator between alias and
-   path). Example: `cursor://vscode-remote/ssh-remote+dvbx6/home/coder/dotfiles_dqna64`
+     ```
+     cursor://vscode-remote/ssh-remote+<alias><absolute-path>
+     ```
 
-4. Remind the user this only works if `ssh <alias>` already succeeds from
-   wherever they click the link, and Cursor + its Remote-SSH support are
-   installed there.
+     Example: `cursor://vscode-remote/ssh-remote+dvbx6/home/coder/dotfiles_dqna64`
 
-## Alternative: CLI command
+   - **CLI command** (for running at a terminal on the other machine - the path
+     is a separate, space-delimited argument):
 
-If the user is at a terminal on the other machine (rather than pasting a link
-somewhere to click), the `cursor` CLI can open the same Remote-SSH connection
-directly, no weblink needed:
+     ```sh
+     cursor --remote ssh-remote+<alias> <absolute-path>
+     ```
 
-```sh
-cursor --remote ssh-remote+<alias> <absolute-path>
-```
+     Example: `cursor --remote ssh-remote+dvbx6 /home/coder/dotfiles_dqna64`
 
-Note the path is a separate argument here (space-separated), not concatenated
-onto the alias like the `cursor://` weblink form above. Example:
-
-```sh
-cursor --remote ssh-remote+dvbx6 /home/coder/dotfiles_dqna64
-```
-
-Same prerequisites apply: `ssh <alias>` must succeed from that machine, and
-`cursor` must be on its `PATH`.
+4. Remind the user that both require `ssh <alias>` to succeed from the other
+   machine, with Cursor + its Remote-SSH support installed there (and `cursor`
+   on `PATH` for the CLI command).
