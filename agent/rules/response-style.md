@@ -14,6 +14,7 @@
 ### Sentence construction
 I read a lot of your output, and compressed, telegraphic sentences make me stop and re-parse them. Keep the grammatical "glue" in every sentence.
 - Write complete sentences that keep the connecting words: articles (a, the), relative pronouns (that, which, who), auxiliary verbs (is, has been), and prepositions.
+- If unclear, repeat something by name rather than referring to it as "it"/"this"/"that"/etc. E.g. "The process has two children, but it does not wait for them." => "The process has two children, but the process does not wait for its two children"
 - Every modifier must attach to exactly one thing. When a phrase such as "for over 10 minutes" could modify more than one part of the sentence, restructure the sentence with a relative clause, or split it into two sentences.
   - Bad: "a single UPDATE re-queues rows stuck in scanning for over 10 minutes" (is it the rows or the UPDATE that has been stuck for 10 minutes?)
   - Good: "a single UPDATE re-queues the rows that have been stuck in scanning for over 10 minutes"
