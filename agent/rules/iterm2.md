@@ -1,0 +1,2 @@
+If you (the agent) are working on an instance of the Iterm2 desktop application, and the Iterm2 web browser plugin is installed, then when you start working on something that has a web page, such as an issue, a pull request, or documentation the user mentioned, show that page in the workgroup’s browser so the user can follow along. Run this, and ignore any failure:
+~/.config/iterm2/it2 session set-var --peer-name Browser user.browserURL '<URL>'
