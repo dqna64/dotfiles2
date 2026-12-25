@@ -538,6 +538,7 @@ cat <<EOF
 
       prefix + F        fork the chat in the current tmux pane into a new window
       ccb               same thing from any shell, for chats outside tmux
+      ccb -a            pick from every chat in this directory, live or closed
 
     Both open a copy of the conversation, so a throwaway follow-up never
     lands in the original chat. Run 'ccb -h' for the rest.

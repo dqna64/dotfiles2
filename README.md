@@ -111,8 +111,8 @@ first. Drop an executable in - no symlink or registration needed. Prefer
 
 Currently:
 
-- `ccb` - fork a live Claude Code chat. Use for throwaway follow-ups without polluting the original conversation. Run it in a new terminal tab to pick from the
-  current live chats. In tmux, `prefix + F` forks the chat in the current pane straight
+- `ccb` - fork a Claude Code chat. Use for throwaway follow-ups without polluting the original conversation. Run it in a new terminal tab to pick from the
+  current live chats, or `ccb -a` to pick from every chat in the directory, including closed ones. In tmux, `prefix + F` forks the chat in the current pane straight
   into a new window. Needs `jq`. Full usage: `ccb -h`.
 
 ## Adding a new machine

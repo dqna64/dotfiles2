@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# ccb - open a forked copy of a live Claude Code chat in this terminal.
+# ccb - open a forked copy of a Claude Code chat in this terminal.
 #
 # Usage:
 #   ccb                  pick a chat from the list and fork it
 #   ccb "question"       same, sending "question" as the first prompt
 #   ccb -p "question"    one-shot: print the answer and exit
 #   ccb -t               tmux: fork the chat in this pane into a new window
-#   ccb -l               list live chats
+#   ccb -a               pick from every chat in this directory, live or closed
+#   ccb -l               list live chats (with -a: every chat in this directory)
 #   ccb -s <match>       preselect a chat (match on session name, id or cwd)
 #   ccb -y               ask nothing, take the most recent chat
 #   ccb -i               print the resolved chat's session id and exit
@@ -17,8 +18,9 @@
 # Under -t the chat is exact - the one running in the pane you invoked from -
 # and it forks without asking, for one-keystroke use.
 #
-# Forks made by ccb are never themselves offered as a chat to fork, so repeated
-# forking always branches off the same conversation.
+# Forks made by ccb are not offered as a chat to fork, so repeated forking
+# always branches off the same conversation. -a does offer them, marked "fork".
+# Headless runs (claude -p) are never offered.
 #
 # Env: CCB_TMUX_TARGET=window|session  (default window)
 
@@ -37,6 +39,8 @@ PROJECTS_DIR="$HOME/.claude/projects"
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/ccb"
 FORKS_FILE="$STATE_DIR/forks"
 ASSUME_YES=0
+ALL=0
+TILDE='~'  # bash 3.2 keeps the backslash of an inline \~
 
 die() { printf 'ccb: %s\n' "$*" >&2; exit 1; }
 note() { printf 'ccb: %s\n' "$*" >&2; }
@@ -59,10 +63,10 @@ is_claude_proc() {
 }
 
 # Process start time in whatever form the registry records it: jiffies since
-# boot on Linux, an lstart date string on macOS.
+# boot on Linux, an lstart date string in UTC and the C locale on macOS.
 proc_start() {
   if (( PROC_FS )); then awk '{print $22}' "/proc/$1/stat" 2>/dev/null
-  else ps -o lstart= -p "$1" 2>/dev/null; fi
+  else TZ=UTC LC_ALL=C ps -o lstart= -p "$1" 2>/dev/null; fi
 }
 
 squeeze() { printf '%s' "$*" | tr -s '[:space:]' ' ' | sed 's/^ //; s/ $//'; }
@@ -103,6 +107,46 @@ live_sessions() {
   done | grep -vFf <(known_forks) 2>/dev/null || true
 }
 
+mtime() { stat -c %Y "$1" 2>/dev/null || stat -f %m "$1"; }
+
+# A chat's title: the one the user set, else the generated one.
+title_of() {  # transcript
+  local kind line
+  for kind in custom-title ai-title; do
+    line=$(grep "\"type\":\"$kind\"" "$1" 2>/dev/null | tail -1) || true
+    [[ -n $line ]] || continue
+    jq -r '.customTitle // .aiTitle // empty | gsub("[[:cntrl:]]"; " ")' <<< "$line" 2>/dev/null || true
+    return 0
+  done
+}
+
+# Headless runs (claude -p, e.g. the agent-log summariser) save transcripts
+# next to real chats; the first recorded entrypoint tells them apart.
+is_chat() {  # transcript
+  grep -q -m1 '"type":"user"' "$1" 2>/dev/null || return 1
+  [[ $(grep -o -m1 '"entrypoint":"[^"]*"' "$1" 2>/dev/null | head -1) != '"entrypoint":"sdk-cli"' ]]
+}
+
+# Every chat in $PWD, most recent first, in the live_sessions format plus a
+# "live", "fork" or "closed" column. The cwd is $PWD even if the chat moved
+# elsewhere later, because --resume looks transcripts up by starting directory.
+transcripts() {
+  local dir f sid name tag live
+  dir="$PROJECTS_DIR/$(encode_cwd "$PWD")"
+  live=$(live_sessions)
+  shopt -s nullglob
+  for f in "$dir"/*.jsonl; do
+    is_chat "$f" || continue
+    sid=$(basename "$f" .jsonl)
+    name=$(awk -F'\t' -v s="$sid" '$2 == s {print $4; exit}' <<< "$live")
+    [[ -n $name ]] || name=$(title_of "$f")
+    if known_forks | grep -qxF -- "$sid"; then tag=fork
+    elif [[ $live == *"$sid"* ]]; then tag=live
+    else tag=closed; fi
+    printf '%s000\t%s\t%s\t%s\t%s\n' "$(mtime "$f")" "$sid" "$PWD" "${name:-${sid:0:8}}" "$tag"
+  done | sort -t$'\t' -k1,1nr
+}
+
 ago() {
   local ms=$1 s
   [[ $ms =~ ^[0-9]+$ ]] || { printf 'unknown'; return; }
@@ -118,15 +162,15 @@ ago() {
 last_prompt() {
   local f="$PROJECTS_DIR/$(encode_cwd "$2")/$1.jsonl" txt
   [[ -f $f ]] || return 0
-  txt=$(tail -c 16384 "$f" 2>/dev/null | grep '"type":"last-prompt"' | tail -1 \
+  txt=$(tail -c 65536 "$f" 2>/dev/null | grep '"type":"last-prompt"' | tail -1 \
         | jq -r '.lastPrompt // empty' 2>/dev/null) || return 0
   txt=${txt//$'\n'/ }
   [[ -n $txt ]] && printf '%.72s' "$txt"
 }
 
-show_row() {  # updatedAt sessionId cwd name [prefix]
-  local upd=$1 sid=$2 cwd=$3 name=$4 prefix=${5:-} lp
-  printf '%s%-26s  %-10s  %s\n' "$prefix" "${name:-${sid:0:8}}" "$(ago "$upd")" "${cwd/#$HOME/\~}"
+show_row() {  # updatedAt sessionId cwd name tag [prefix]
+  local upd=$1 sid=$2 cwd=$3 name=$4 tag=$5 prefix=${6:-} lp
+  printf '%s%-26s  %-10s  %s\n' "$prefix" "${name:-${sid:0:8}}" "$(ago "$upd")" "${tag:-${cwd/#$HOME/$TILDE}}"
   lp=$(last_prompt "$sid" "$cwd")
   [[ -n $lp ]] && printf '%s    %s\n' "${prefix//?/ }" "$lp"
   return 0
@@ -148,14 +192,15 @@ ask() {  # max prompt
 }
 
 choose() {  # prints "sessionId<TAB>cwd" for the chosen chat
-  local rows=$1 i=0 upd sid cwd name pick
+  local rows=$1 i=0 upd sid cwd name tag pick header="Live chats, most recent first:"
+  (( ALL )) && header="All chats in this directory, most recent first:"
   local ids=() cwds=()
   have_tty || { printf '%s\n' "$rows" | head -1 | cut -f2,3; return; }
   {
-    echo "Live chats here, most recent first:"
-    while IFS=$'\t' read -r upd sid cwd name; do
+    echo "$header"
+    while IFS=$'\t' read -r upd sid cwd name tag; do
       i=$(( i + 1 )); ids[i]=$sid; cwds[i]=$cwd
-      show_row "$upd" "$sid" "$cwd" "$name" "  $i) "
+      show_row "$upd" "$sid" "$cwd" "$name" "$tag" "  $i) "
     done <<< "$rows"
   } > /dev/tty
   pick=$(ask "$i" 'chat [1]: ') || exit 1
@@ -165,24 +210,28 @@ choose() {  # prints "sessionId<TAB>cwd" for the chosen chat
 # Newest transcript for $PWD. Used only when the registry tells us nothing,
 # e.g. every chat has been closed but you still want to branch off one.
 resolve_fallback() {
-  local dir="$PROJECTS_DIR/$(encode_cwd "$PWD")" newest
-  newest=$(ls -t "$dir"/*.jsonl 2>/dev/null \
-    | grep -vFf <(known_forks) 2>/dev/null | head -1) || true
-  [[ -n ${newest:-} ]] || return 1
+  local newest
+  newest=$(transcripts | awk -F'\t' '$5 != "fork" && !n++ {print $2 "\t" $3}')
+  [[ -n $newest ]] || die "no Claude Code chat found here (start one, or try: ccb -a)"
   note "no live chat found; branching off the newest transcript here"
-  printf '%s\t%s\n' "$(basename "$newest" .jsonl)" "$PWD"
+  printf '%s\n' "$newest"
 }
 
 # Echoes "sessionId<TAB>cwd".
 resolve_trunk() {
   local match="${1:-}" rows same_cwd
-  rows=$(live_sessions | sort -t$'\t' -k1,1nr)
-  [[ -n $rows ]] || { resolve_fallback; return; }
+  if (( ALL )); then
+    rows=$(transcripts)
+    [[ -n $rows ]] || die "no Claude Code chat found in this directory"
+  else
+    rows=$(live_sessions | sort -t$'\t' -k1,1nr)
+    [[ -n $rows ]] || { resolve_fallback; return; }
+  fi
 
   if [[ -n $match ]]; then
     rows=$(printf '%s\n' "$rows" | grep -iF -- "$match") \
-      || die "no live chat matching '$match' (try: ccb -l)"
-  else
+      || die "no chat matching '$match' (try: ccb -l, or ccb -a -l)"
+  elif (( ! ALL )); then
     # Chats in this directory are what you almost always mean; only widen the
     # search when there are none, since a new tab inherits the directory.
     same_cwd=$(printf '%s\n' "$rows" | awk -F'\t' -v c="$PWD" '$3 == c')
@@ -201,19 +250,23 @@ resolve_trunk() {
 }
 
 describe() {  # one-line banner so a wrong pick is obvious immediately
-  local sid=$1 row
-  row=$(live_sessions | awk -F'\t' -v s="$sid" '$2 == s' | head -1)
-  [[ -n $row ]] || { note "forking ${sid:0:8}"; return; }
-  IFS=$'\t' read -r _ _ cwd name <<< "$row"
-  note "forking ${name:-${sid:0:8}}  (${cwd/#$HOME/\~})"
+  local sid=$1 cwd=$2 name
+  name=$(live_sessions | awk -F'\t' -v s="$sid" '$2 == s {print $4}' | head -1)
+  [[ -n $name ]] || name=$(title_of "$PROJECTS_DIR/$(encode_cwd "$cwd")/$sid.jsonl")
+  note "forking ${name:-${sid:0:8}}  (${cwd/#$HOME/$TILDE})"
 }
 
 list() {
-  local rows upd sid cwd name
-  rows=$(live_sessions | sort -t$'\t' -k1,1nr)
-  [[ -n $rows ]] || { echo "no live Claude Code chats"; return; }
-  while IFS=$'\t' read -r upd sid cwd name; do
-    show_row "$upd" "$sid" "$cwd" "$name"
+  local rows upd sid cwd name tag
+  if (( ALL )); then
+    rows=$(transcripts)
+    [[ -n $rows ]] || { echo "no Claude Code chats in this directory"; return; }
+  else
+    rows=$(live_sessions | sort -t$'\t' -k1,1nr)
+    [[ -n $rows ]] || { echo "no live Claude Code chats"; return; }
+  fi
+  while IFS=$'\t' read -r upd sid cwd name tag; do
+    show_row "$upd" "$sid" "$cwd" "$name" "$tag"
   done <<< "$rows"
 }
 
@@ -271,10 +324,11 @@ tmux_fork() {
 main() {
   command -v jq >/dev/null ||
     die "jq is required (brew install jq / apt-get install jq)"
-  local oneshot=0 match="" show_id=0 trunk=""
+  local oneshot=0 match="" show_id=0 show_list=0 trunk=""
   while [[ $# -gt 0 ]]; do
     case $1 in
-      -l|--list) list; return 0 ;;
+      -a|--all) ALL=1; shift ;;
+      -l|--list) show_list=1; shift ;;
       -t|--tmux) shift; tmux_fork "${1:-}"; return 0 ;;
       -p|--print) oneshot=1; shift ;;
       -s|--select) match="${2:-}"; shift 2 ;;
@@ -289,6 +343,8 @@ main() {
     esac
   done
 
+  if (( show_list )); then list; return 0; fi
+
   local explicit=1 cwd=$PWD resolved
   if [[ -z $trunk ]]; then
     explicit=0
@@ -301,7 +357,7 @@ main() {
   [[ -n $cwd ]] || cwd=$PWD
 
   if (( show_id )); then printf '%s\n' "$trunk"; return 0; fi
-  (( explicit )) || describe "$trunk"
+  (( explicit )) || describe "$trunk" "$cwd"
 
   local args fork
   fork=$(new_uuid)
