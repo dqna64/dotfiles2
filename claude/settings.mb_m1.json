@@ -189,7 +189,7 @@
       "effortLevel": "medium"
     }
   },
-  "theme": "dark",
+  "theme": "auto",
   "switchModelsOnFlag": false,
   "agentPushNotifEnabled": true
 }
