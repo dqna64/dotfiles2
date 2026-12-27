@@ -504,6 +504,27 @@ cat <<EOF
 EOF
 printf '%b' "$RESET"
 
+# === vim / neovim
+
+echo ""
+link_single "vim/vimrc" "$HOME/.vimrc"
+link_single "nvim/init.lua" "$HOME/.config/nvim/init.lua"
+link_single "nvim/lazy-lock.json" "$HOME/.config/nvim/lazy-lock.json"
+
+# vim-plug manages the plugins declared in vimrc. Neovim needs no equivalent
+# step: init.lua clones its own plugin manager (lazy.nvim) on first start.
+VIM_PLUG="$HOME/.vim/autoload/plug.vim"
+if [ -f "$VIM_PLUG" ]; then
+	echo "vim-plug already installed at $VIM_PLUG, skipping."
+else
+	echo_info "Installing vim-plug (vim plugin manager)..."
+	if curl -fsSLo "$VIM_PLUG" --create-dirs https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim; then
+		echo_note "Run :PlugInstall inside vim to fetch the plugins declared in vimrc."
+	else
+		echo_warn "Could not download vim-plug; vim works without plugins. Re-run install.sh to retry."
+	fi
+fi
+
 # === yabai
 
 echo ""

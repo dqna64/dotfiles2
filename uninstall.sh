@@ -109,7 +109,7 @@ Options:
 Prompt model:
   - Core dotfiles removal (symlinks + backup restore): prompted interactively;
     --yes auto-confirms it.
-  - Out-of-tree dependencies (oh-my-zsh, TPM) are NOT removed — they're shared
+  - Out-of-tree dependencies (oh-my-zsh, TPM, vim-plug) are NOT removed — they're shared
     tools you may use outside these dotfiles, so the script only reports what's
     present and prints by-hand removal instructions.
   - Dotfiles repo: only ever removed via --remove-repo (or an interactive yes).
@@ -264,12 +264,16 @@ if decide "" "Remove the dotfiles symlinks (resolving into $DOTFILES_DIR) and re
 	remove_dotfile_symlink "$HOME/.tmux.conf"
 	remove_dotfile_symlink "$HOME/.config/karabiner/karabiner.json"
 	remove_dotfile_symlink "$HOME/.config/yabai/yabairc"
+	remove_dotfile_symlink "$HOME/.vimrc"
+	remove_dotfile_symlink "$HOME/.config/nvim/init.lua"
+	remove_dotfile_symlink "$HOME/.config/nvim/lazy-lock.json"
 
-	# Clean up the parent dirs install.sh created with `mkdir -p` for the two
+	# Clean up the parent dirs install.sh created with `mkdir -p` for the
 	# links above, but only if they're now empty (rmdir is a no-op otherwise,
 	# so a kept backup or a restored real config keeps the dir).
 	remove_dir_if_empty "$HOME/.config/karabiner"
 	remove_dir_if_empty "$HOME/.config/yabai"
+	remove_dir_if_empty "$HOME/.config/nvim"
 
 	# Symlink created by git-setup.sh.
 	remove_dotfile_symlink "$HOME/.gitignore_global"
@@ -298,7 +302,7 @@ fi
 
 # === Out-of-tree dependencies install.sh fetched (informational only)
 #
-# install.sh clones oh-my-zsh and TPM outside the repo. Removing third-party
+# install.sh fetches oh-my-zsh, TPM and vim-plug outside the repo. Removing third-party
 # tools isn't this uninstaller's job — they're shared tools you may rely on
 # outside these dotfiles — so we only report what's present and how to remove
 # it by hand. Nothing here is deleted.
@@ -327,6 +331,19 @@ if [ -d "$TPM_DIR" ]; then
 	echo_note "      prefix + Alt-u    # uninstall plugins no longer listed in tmux.conf"
 else
 	echo_note "  - TPM: none found at $TPM_DIR."
+fi
+
+VIM_PLUG="$HOME/.vim/autoload/plug.vim"
+if [ -f "$VIM_PLUG" ]; then
+	echo_note "  - vim-plug at $VIM_PLUG, plus any plugins it fetched under $HOME/.vim/plugged/."
+	echo_note "      Remove by hand if no longer wanted:  rm -rf \"$VIM_PLUG\" \"$HOME/.vim/plugged\""
+else
+	echo_note "  - vim-plug: none found at $VIM_PLUG."
+fi
+NVIM_DATA="$HOME/.local/share/nvim"
+if [ -d "$NVIM_DATA" ]; then
+	echo_note "  - Neovim plugins and language servers under $NVIM_DATA (fetched by nvim itself)."
+	echo_note "      Remove by hand if no longer wanted:  rm -rf \"$NVIM_DATA\""
 fi
 
 # Agent activity logs. Unlinking ~/.claude/settings.json above already stops new

@@ -1,0 +1,81 @@
+" Minimal builds (vim.tiny) skip every `if` block, so anything that needs
+" scripting support sits inside one.
+
+" === Vim's own recommended defaults (incremental search, wildmenu, mouse,
+" filetype indentation, reopening a file at the last position, ...). A vimrc
+" stops Vim from loading them, and macOS also sets the skip flag system-wide.
+if filereadable(expand('$VIMRUNTIME/defaults.vim'))
+  unlet! g:skip_defaults_vim
+  source $VIMRUNTIME/defaults.vim
+endif
+
+" === Display
+
+syntax on
+
+" Absolute number on the cursor line, relative numbers elsewhere (so 5j / 3dd
+" can be read off the margin).
+set number
+set relativenumber
+
+" Highlight the cursor's row and column.
+set cursorline
+set cursorcolumn
+
+" Keep this many lines visible above and below the cursor.
+set scrolloff=8
+
+" === Search
+
+set incsearch
+set hlsearch
+
+" Case-insensitive, unless the pattern contains a capital.
+set ignorecase
+set smartcase
+
+" === Editing
+
+" Allow switching away from a buffer that has unsaved changes.
+set hidden
+
+" Indent with 4 spaces. Filetype plugins override this where tabs are required
+" (e.g. Makefiles).
+set expandtab
+set shiftwidth=4
+set softtabstop=4
+
+" Keep undo history across sessions, outside the edited file's directory.
+if has('persistent_undo')
+  if !isdirectory(expand('~/.vim/undo'))
+    call mkdir(expand('~/.vim/undo'), 'p', 0700)
+  endif
+  set undodir=~/.vim/undo//
+  set undofile
+endif
+
+" Yank and paste through the system clipboard. macOS has only the `*` register
+" (unnamed); X11 also has `+` (unnamedplus), the one Ctrl-C / Ctrl-V use.
+if has('unnamedplus')
+  set clipboard=unnamedplus
+elseif has('clipboard')
+  set clipboard=unnamed
+endif
+
+" === Keys
+
+if has('eval')
+  let mapleader = ' '
+  nnoremap <Space> <Nop>
+  xnoremap <Space> <Nop>
+
+  " Clear the search highlight.
+  nnoremap <silent> <leader>h :nohlsearch<CR>
+endif
+
+" === Plugins (managed by vim-plug, which install.sh fetches). Skipped where
+" vim-plug is absent, so this file loads without errors on any machine.
+if !empty(globpath(&runtimepath, 'autoload/plug.vim'))
+  call plug#begin('~/.vim/plugged')
+  call plug#end()
+endif

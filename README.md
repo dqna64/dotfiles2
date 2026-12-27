@@ -9,6 +9,7 @@ consumed by tools. Examples:
 - `~/.gitignore_global`
 - `~/.config/karabiner/karabiner.json`
 - `~/.tmux.conf`
+- `~/.vimrc`, `~/.config/nvim/init.lua`
 So changes to the original files for those symlinks will take effect
 without re-running the installer.
 
@@ -18,7 +19,7 @@ re-source `.zshrc` after making changes to those files.
 ## First-time setup on a new machine
 
 1. **Bootstrap.** Clones this repo to `$HOME/dotfiles_dqna64`, installs
-   oh-my-zsh + plugins, and symlinks the zsh / karabiner / tmux / yabai
+   oh-my-zsh + plugins, and symlinks the zsh / karabiner / tmux / vim / yabai
    entry points. Existing files are backed up to
    `<file>.backup_dqna64.<timestamp>`.
 
@@ -115,6 +116,23 @@ Currently:
   current live chats, or `ccb -a` to pick from every chat in the directory, including closed ones. In tmux, `prefix + F` forks the chat in the current pane straight
   into a new window. Needs `jq`. Full usage: `ccb -h`.
 
+## Vim and Neovim
+
+`install.sh` links `vim/vimrc` to `~/.vimrc`, and `nvim/init.lua` plus
+`nvim/lazy-lock.json` (the pinned plugin versions) into `~/.config/nvim/`. It
+also fetches vim-plug; run `:PlugInstall` in vim once to get the plugins.
+Neovim fetches its own on first start.
+
+Overrides work as for tmux, yabai and karabiner: one file wins and *replaces*
+the others. The machine variant (`vim/vimrc.<machine>`,
+`nvim/init.<machine>.lua`) in any repo beats an overlay's file, which beats the
+base's. Re-run `install.sh` after adding one. To keep the shared Vim settings
+and change a few, start the overriding file with
+`source $DOTFILES_DIR/vim/vimrc`.
+
+Updating Neovim plugins (`:Lazy update`) rewrites `nvim/lazy-lock.json` through
+the symlink, so commit it to give other machines the same versions.
+
 ## Adding a new machine
 
 1. Pick an identifier (e.g. `MB_2026`) and set `DQNA64_MACHINE` to it in
@@ -122,7 +140,8 @@ Currently:
 2. Machine-specific shell config: create `zsh/zshrc.d.mb_2026/` (the id
    lowercased, `_` not `-`) in whichever repo should own it and drop `.zsh`
    files in. Machine-specific single files: `claude/settings.mb_2026.json`,
-   `tmux/.tmux.mb_2026.conf`, `karabiner/karabiner.mb_2026.json`, `yabai/yabairc.mb_2026`
+   `tmux/.tmux.mb_2026.conf`, `karabiner/karabiner.mb_2026.json`, `yabai/yabairc.mb_2026`,
+   `vim/vimrc.mb_2026`, `nvim/init.mb_2026.lua`
    in any repo (the id goes before the last extension, or at the end if none).
 3. Nothing to edit in `.zshrc`, `.zshenv` or `install.sh`.
 

@@ -51,7 +51,9 @@ done
 
 echo "single files:"
 for spec in "claude/settings.json:$HOME/.claude/settings.json" "tmux/.tmux.conf:$HOME/.tmux.conf" \
-            "karabiner/karabiner.json:$HOME/.config/karabiner/karabiner.json" "yabai/yabairc:$HOME/.config/yabai/yabairc"; do
+            "karabiner/karabiner.json:$HOME/.config/karabiner/karabiner.json" "yabai/yabairc:$HOME/.config/yabai/yabairc" \
+            "vim/vimrc:$HOME/.vimrc" "nvim/init.lua:$HOME/.config/nvim/init.lua" \
+            "nvim/lazy-lock.json:$HOME/.config/nvim/lazy-lock.json"; do
 	rel="${spec%%:*}"; dst="${spec#*:}"
 	winner="$(resolve_single "$rel" "$MACHINE" "${ROOTS[@]}" 2>/dev/null)"; rc=$?
 	case "$rc" in

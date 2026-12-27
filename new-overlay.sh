@@ -47,7 +47,8 @@ Machines using this repo: <list them>.
 Layout and rules: \`docs/overlays.md\` in the base repo. In
 short: \`bin/\`, \`zsh/zshrc.d*/\`, \`claude/{skills,output-styles,rules}/\` add
 to the base (a duplicate name is an error); \`claude/settings.json\`,
-\`tmux/.tmux.conf\`, \`karabiner/karabiner.json\`, \`yabai/yabairc\` replace the
+\`tmux/.tmux.conf\`, \`karabiner/karabiner.json\`, \`yabai/yabairc\`,
+\`vim/vimrc\`, \`nvim/init.lua\`, \`nvim/lazy-lock.json\` replace the
 base's (a machine variant such as \`settings.<machine>.json\` wins over both);
 \`install.d/*.sh\` run on every install; \`git/gitconfig.template\` and
 \`ssh/config.template\` are rendered by the base. No secrets: identities stay in

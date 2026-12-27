@@ -102,6 +102,7 @@ dotfiles_unread_paths_in() {
 			agent/skills/*/*|agent/rules/*.md|claude/output-styles/*.md) ;;
 			claude/settings.json|claude/settings.*.json) ;;
 			tmux/.tmux.conf|tmux/.tmux.*.conf|karabiner/karabiner.json|karabiner/karabiner.*.json|yabai/yabairc|yabai/yabairc.*) ;;
+			vim/vimrc|vim/vimrc.*|nvim/init.lua|nvim/init.*.lua|nvim/lazy-lock.json|nvim/lazy-lock.*.json) ;;
 			install.d/*.sh|git/gitconfig.template|git/dqna64-dotfiles.gitconfig|ssh/config.template|ssh/dqna64-dotfiles.conf) ;;
 			zsh/.zshrc|zsh/.zshenv|install.sh|uninstall.sh|utils/*) ;;
 			.agent_dqna64/*|README*|LICENSE*|CLAUDE.md|AGENTS.md|.gitignore|.gitattributes|.keep|*/.keep) ;;
