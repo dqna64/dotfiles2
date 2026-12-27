@@ -40,55 +40,6 @@ echo_note() {
 
 # === Helpers
 
-# symlink_dotfile <src> <dst>
-#
-# Idempotently symlink a tracked file from this dotfiles repo into its
-# expected location.
-#
-# Behaviour:
-#   - Errors out (exits) if <src> does not exist as a regular file.
-#   - Creates the parent directory of <dst> with `mkdir -p` if missing.
-#   - If <dst> is already a symlink pointing at <src>, prints a message and
-#     does nothing (safe to re-run).
-#   - If <dst> exists as a regular file, directory, or symlink pointing
-#     elsewhere, it is moved aside to "<dst>.backup_dqna64.<YYYYMMDDHHMMSS>"
-#     before the new symlink is created. Existing files are never overwritten
-#     or deleted. The marker keeps these backups distinct from any other
-#     `.backup` files you might have and lets `.gitignore` match them precisely.
-#   - Creates an absolute symlink: <dst> -> <src>.
-#
-# Args:
-#   $1  src  Absolute path to the source file inside the dotfiles repo.
-#   $2  dst  Absolute path where the symlink should be created.
-symlink_dotfile() {
-	local src="$1"
-	local dst="$2"
-
-	if [ ! -f "$src" ]; then
-		echo_error "Error: expected $src to exist."
-		exit 1
-	fi
-
-	mkdir -p "$(dirname "$dst")"
-
-	if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$src" ]; then
-		echo "Already symlinked, skipping: $dst -> $src"
-		return 0
-	fi
-
-	if [ -e "$dst" ] || [ -L "$dst" ]; then
-		local backup
-		# Same format as dotfiles_backup_path in utils/common.sh; install.sh keeps
-		# its own copy because a `curl | bash` bootstrap runs before the clone.
-		backup="$dst.backup_dqna64.$(date +%Y%m%d%H%M%S)"
-		echo_warn "Backing up existing $dst to $backup..."
-		mv "$dst" "$backup"
-	fi
-
-	echo_info "Symlinking $src -> $dst..."
-	ln -s "$src" "$dst"
-}
-
 # zsh_config_value <name>
 #
 # Print the value assigned to <name> in $ZSH_CONFIG_FILE (zsh/zsh-config), or
@@ -331,6 +282,19 @@ else
 	git clone https://github.com/zsh-users/zsh-autosuggestions "${ZSH_CUSTOM}/plugins/zsh-autosuggestions"
 fi
 
+# === Shared helper libraries (the repo is on disk from here on)
+
+# shellcheck source=utils/common.sh
+. "$DOTFILES_DIR/utils/common.sh"
+# shellcheck source=utils/overlays.sh
+. "$DOTFILES_DIR/utils/overlays.sh"
+export DOTFILES_DIR
+if ! command -v symlink_dotfile >/dev/null 2>&1; then
+	echo_error "Error: the clone at $DOTFILES_DIR is older than this installer."
+	echo_info "Update it, then re-run:  git -C \"$DOTFILES_DIR\" pull --ff-only"
+	exit 1
+fi
+
 # === zsh
 
 echo ""
@@ -358,15 +322,9 @@ fi
 # Extra repos with the same layout as this one, listed per machine in
 # zsh/zsh-config (DOTFILES_OVERLAYS). Everything below
 # that links a collection or a single file walks the base repo first, then each
-# overlay, via utils/overlays.sh. The repo is on disk from here on, so the
-# shared helper libraries can be sourced.
+# overlay, via utils/overlays.sh.
 
 echo ""
-# shellcheck source=utils/common.sh
-. "$DOTFILES_DIR/utils/common.sh"
-# shellcheck source=utils/overlays.sh
-. "$DOTFILES_DIR/utils/overlays.sh"
-export DOTFILES_DIR
 
 # Clone any listed overlay that is not on disk yet.
 while IFS= read -r entry; do

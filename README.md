@@ -211,7 +211,8 @@ hooks); or copy the `hooks` block into your own settings file. How it works (whe
 (`~/.zshenv`, `~/.zshrc`, `~/.tmux.conf`, etc, plus the
 `~/.gitignore_global`, any `~/.claude/*` links, and the optional
 `~/.cursor/rules/claude.mdc` link) and restores the most
-recent `<file>.backup_dqna64.<timestamp>` for each path. It also delegates to
+recent `<file>.backup_dqna64.<timestamp>` that holds your own content for each
+path (links to dotfiles are passed over). It also delegates to
 `agent/unsync-agent-links.sh` to drop any per-item links under `~/.claude/skills`,
 `~/.cursor/skills`, and `~/.claude/output-styles` you opted into via
 `agent/sync-agent-links.sh`. It only ever
@@ -259,7 +260,6 @@ your login shell. Run `uninstall.sh --help` for all options.
 - [ ] Duplicated contants prone to drift due to not using a single source between install.sh
     and everything else. Includes:
   - `DOTFILES_DIR`
-  - `dotfiles_backup_path` (`backup_dqna64`)
 
 ### `uninstall.sh` review (issues + improvements)
 

@@ -36,9 +36,12 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DOTFILES_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-# Shared helpers — we only use dotfiles_backup_path here (the single source of
-# truth for the backup_dqna64 naming scheme), but sourcing keeps that marker
-# defined in one place across all the cloned-repo scripts.
+# Shared helpers: symlink_dotfile and dotfiles_backup_path, which narrate through
+# the echo_* functions.
+echo_info() { echo "$*"; }
+echo_note() { echo "$*"; }
+echo_warn() { echo "$*" >&2; }
+echo_error() { echo "$*" >&2; }
 COMMON_LIB="$DOTFILES_DIR/utils/common.sh"
 if [[ ! -r "$COMMON_LIB" ]]; then
     echo "Error: required helper library not found at $COMMON_LIB" >&2
@@ -200,30 +203,6 @@ backup_if_present() {
     fi
 }
 
-# Idempotently create an absolute symlink <dst> -> <src>.
-#   - If <dst> is already a symlink pointing at <src>: no-op.
-#   - If <dst> exists as anything else (file, dir, wrong symlink): back it
-#     up to <dst>.backup_dqna64.<ts> first, then create the new symlink.
-symlink_repo_file() {
-    local src="$1"
-    local dst="$2"
-
-    if [[ ! -e "$src" ]]; then
-        echo "Error: symlink source $src not found." >&2
-        exit 1
-    fi
-
-    if [[ -L "$dst" && "$(readlink "$dst")" == "$src" ]]; then
-        echo "$dst already symlinked to $src, skipping."
-        return 0
-    fi
-
-    backup_if_present "$dst"
-    mkdir -p "$(dirname "$dst")"
-    ln -s "$src" "$dst"
-    echo "Symlinked $src -> $dst"
-}
-
 # Render <template> to <output>, substituting {{VAR}} placeholders with the
 # values sourced from git-identity. Uses `|` as the sed delimiter so values
 # containing `/` (e.g. SSH key paths) don't break the expression.
@@ -308,7 +287,7 @@ fi
 
 # Symlink the global gitignore so edits to git/.gitignore_global in the repo
 # take effect immediately.
-symlink_repo_file "$GIT_DIR/.gitignore_global" "$HOME/.gitignore_global"
+symlink_dotfile "$GIT_DIR/.gitignore_global" "$HOME/.gitignore_global"
 
 # Check whether ~/.gitconfig pulls in the rendered snippet via [include].
 # We never modify ~/.gitconfig — if the include is missing, print the

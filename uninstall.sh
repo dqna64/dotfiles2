@@ -14,8 +14,9 @@
 #      remove it ONLY
 #      if it is a symlink resolving into $DOTFILES_DIR — i.e. one we know we own.
 #      Real files, directories, and symlinks pointing elsewhere are left alone.
-#   2. Restore the most recent <file>.backup_dqna64.<timestamp> for that path, if
-#      one exists and the path is now free. Older backups are left in place.
+#   2. Restore the most recent <file>.backup_dqna64.<timestamp> for that path that
+#      holds your own content (not a link to dotfiles or to a missing file), if
+#      one exists and the path is now free. Other backups are left in place.
 #   3. Report (but do NOT remove) the out-of-tree dependencies install.sh
 #      fetched — oh-my-zsh (+ its custom themes/plugins) and TPM —
 #      with by-hand removal instructions.

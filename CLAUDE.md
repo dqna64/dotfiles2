@@ -63,9 +63,11 @@ has config**. Preserve these invariants in any change:
    `backup_dqna64` marker is load-bearing: it's matched by `.gitignore` and by
    `uninstall.sh`'s restore logic. Don't invent a different backup naming
    scheme — use `dotfiles_backup_path` in `utils/common.sh` (the single source
-   of truth). `install.sh` keeps a deliberate hand-copy of the format because in
-   a `curl | bash` bootstrap it runs before the repo (and `common.sh`) is on
-   disk; if you touch the format, keep both in sync.
+   of truth). Link core dotfiles with `symlink_dotfile` from the same file. A
+   backup holds user content only: a symlink into this repo, an overlay or
+   another clone (`is_dotfiles_link`) is replaced without a backup, and never
+   restored. A failed swap must leave
+   the original in place.
    **Exception - agent links** (`agent/sync-agent-links.sh`: skills, output
    styles, anything an agent registers from a directory): an item already at
    a target name is *skipped with a warning* - never replaced, and never
@@ -273,7 +275,8 @@ scripts clone at `$HOME/.local/bin/cnv`). Rules to preserve:
   `~/.zshenv` symlink at shell startup (see `docs/repo-location.md`, including
   the `.zshenv` depth it bakes in). Don't hardcode `$HOME/dotfiles_dqna64`.
 - **Shared helpers live in `utils/common.sh`.** The safety-critical primitives
-  (`dotfiles_backup_path`, `do_cmd`, `canonicalize_path`, `path_inside`,
+  (`dotfiles_backup_path`, `symlink_dotfile`, `is_dotfiles_link`, `do_cmd`,
+  `canonicalize_path`, `path_inside`,
   `restore_latest_backup`, `remove_dir_if_empty`) plus the generic per-item
   symlink sync/teardown primitives (`symlink_item`, `prune_stale_links`,
   `unlink_dir_from`; collection-level globbing and presentation stay in the
@@ -282,8 +285,8 @@ scripts clone at `$HOME/.local/bin/cnv`). Rules to preserve:
   `git/git-setup.sh`, `agent/sync-agent-links.sh`,
   `agent/unsync-agent-links.sh` — source it (via a `BASH_SOURCE`-relative path)
   instead of redefining them. `install.sh`
-  is the deliberate exception: it must stay fully self-contained for the
-  `curl | bash` bootstrap, so it keeps its own copies. Callers must define the
+  sources it too, but only after the clone step: everything before that must be
+  self-contained for the `curl | bash` bootstrap. Callers must define the
   `echo_*` helpers and `shopt -s nullglob` before calling into the lib (see the
   contract comment at the top of `common.sh`).
 - **`utils/` also holds standalone helpers.** `check-repo-freshness.sh` warns at

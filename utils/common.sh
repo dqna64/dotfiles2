@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # Shared, safety-critical shell helpers for the dotfiles scripts that run from a
-# cloned checkout on disk (uninstall.sh, git/git-setup.sh,
+# cloned checkout on disk (install.sh once it has cloned, uninstall.sh, git/git-setup.sh,
 # agent/sync-agent-links.sh, agent/unsync-agent-links.sh). Source it via a
 # BASH_SOURCE-relative path, e.g.:
 #
@@ -9,13 +9,12 @@
 #   . "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/utils/common.sh"     # claude/, git/, ...
 #
 # Deliberately NOT here (kept per-script): the color vars + echo_* helpers and
-# install.sh's pre-clone copies. install.sh must stay fully self-contained
-# because in a `curl | bash` bootstrap it emits messages BEFORE the repo (and
-# hence this file) exists on disk.
+# anything install.sh needs before it clones: in a `curl | bash` bootstrap that
+# part runs BEFORE the repo (and hence this file) exists on disk.
 #
 # Caller contract:
 #   - Define the echo_* helpers (echo_info/echo_warn/echo_note/...) before
-#     calling any function here that narrates (do_cmd, restore_latest_backup,
+#     calling any function here that narrates (do_cmd, symlink_dotfile, restore_latest_backup,
 #     remove_dir_if_empty, symlink_item, prune_stale_links, unlink_dir_from).
 #     They're resolved at call time, so define order relative to this `source`
 #     doesn't matter.
@@ -31,9 +30,18 @@
 # The single source of truth for the backup naming scheme. The backup_dqna64
 # marker is load-bearing: it's matched by .gitignore and by uninstall.sh's
 # restore logic, so every script that moves a user file aside MUST use this
-# exact shape. Prints the path; does not touch the filesystem.
+# exact shape. Prints a path that is free: a second backup within the same
+# second gets a ".01", ".02", ... suffix, which still sorts after the first.
+# Does not touch the filesystem.
 dotfiles_backup_path() {
-	printf '%s\n' "$1.backup_dqna64.$(date +%Y%m%d%H%M%S)"
+	local stem path n=0
+	stem="$1.backup_dqna64.$(date +%Y%m%d%H%M%S)"
+	path="$stem"
+	while [ -e "$path" ] || [ -L "$path" ]; do
+		n=$((n + 1))
+		path="$stem.$(printf '%02d' "$n")"
+	done
+	printf '%s\n' "$path"
 }
 
 # do_cmd <command...>
@@ -79,11 +87,108 @@ path_inside() {
 	[ "$p" = "$parent" ] || [ "${p#"$parent"/}" != "$p" ]
 }
 
+# is_dotfiles_link <path>
+# True if <path> is a symlink these scripts can recreate: it resolves into this
+# repo, an overlay in the caller's ROOTS array (if set), or another clone of
+# this repo (recognised by its files). Such a link holds no user content.
+is_dotfiles_link() {
+	[ -L "$1" ] || return 1
+	local target root dir
+	target="$(canonicalize_path "$1")"
+	for root in ${DOTFILES_DIR:+"$DOTFILES_DIR"} ${ROOTS[@]+"${ROOTS[@]}"}; do
+		root="$(cd "$root" >/dev/null 2>&1 && pwd -P)" || continue
+		if path_inside "$root" "$target"; then return 0; fi
+	done
+	dir="$(dirname "$target")"
+	while [ "$dir" != "/" ] && [ "$dir" != "." ]; do
+		if [ -f "$dir/install.sh" ] && [ -f "$dir/utils/common.sh" ] && [ -f "$dir/zsh/.zshenv" ]; then
+			return 0
+		fi
+		dir="$(dirname "$dir")"
+	done
+	return 1
+}
+
+# symlink_dotfile <src> <dst>
+# Idempotently make <dst> a symlink to <src>, a tracked file. Both arguments must
+# be absolute paths; a relative one is rejected, because a symlink's relative
+# target is looked up from the link's own directory, not the current one.
+#
+# What happens depends on what is at <dst>:
+#   - nothing: the link is created.
+#   - a symlink to <src>: nothing changes.
+#   - a symlink to some other file in this repo, an overlay or another clone of
+#     this repo (is_dotfiles_link): it is replaced, with no backup.
+#   - anything else (a real file, a directory, a symlink to elsewhere): it is
+#     moved to dotfiles_backup_path, then the link is created.
+#
+# The new link is created under a temporary name first and a failed swap is
+# undone, so on failure <dst> is still what it was. Returns 1 on failure.
+symlink_dotfile() {
+	local src="$1" dst="$2" tmp="$2.tmp_dqna64.$$" backup="" path
+
+	for path in "$src" "$dst"; do
+		case "$path" in
+			/*) ;;
+			*) echo_error "Error: symlink_dotfile needs absolute paths, got: $path"; return 1 ;;
+		esac
+	done
+	if [ ! -f "$src" ]; then
+		echo_error "Error: expected $src to exist."
+		return 1
+	fi
+	if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$src" ]; then
+		echo "Already symlinked, skipping: $dst -> $src"
+		return 0
+	fi
+
+	if ! mkdir -p "$(dirname "$dst")" || ! ln -s "$src" "$tmp"; then
+		echo_error "Error: could not create a symlink next to $dst; $dst is unchanged."
+		return 1
+	fi
+
+	# Not for a link to a directory: mv would put the new link inside it.
+	if is_dotfiles_link "$dst" && [ ! -d "$dst" ]; then
+		echo_info "Replacing dotfiles symlink $dst: $(readlink "$dst") -> $src..."
+		if ! mv -f "$tmp" "$dst"; then
+			rm -f "$tmp"
+			echo_error "Error: could not re-point $dst; it is unchanged."
+			return 1
+		fi
+		return 0
+	fi
+
+	if [ -e "$dst" ] || [ -L "$dst" ]; then
+		backup="$(dotfiles_backup_path "$dst")"
+		echo_warn "Backing up existing $dst to $backup..."
+		if ! mv "$dst" "$backup"; then
+			rm -f "$tmp"
+			echo_error "Error: could not move $dst aside; it is unchanged."
+			return 1
+		fi
+	fi
+
+	echo_info "Symlinking $src -> $dst..."
+	if ! mv "$tmp" "$dst"; then
+		rm -f "$tmp"
+		if [ -z "$backup" ]; then
+			echo_error "Error: could not create $dst."
+		elif mv "$backup" "$dst"; then
+			echo_error "Error: could not link $dst; put the original back."
+		else
+			echo_error "Error: could not link $dst or put the original back. It is at $backup"
+		fi
+		return 1
+	fi
+}
+
 # restore_latest_backup <dst> [assume_free]
-# Move the newest <dst>.backup_dqna64.<timestamp> back to <dst>, but only if
-# <dst> is now free. Backups sort chronologically (YYYYMMDDHHMMSS), so the
-# lexically-last glob match is the most recent. Bumps RESTORED (if used) so
-# callers can report a count.
+# Move the newest <dst>.backup_dqna64.<timestamp> that holds user content back
+# to <dst>, but only if <dst> is now free. Backups sort chronologically
+# (YYYYMMDDHHMMSS), so later glob matches are more recent. Symlinks
+# into a dotfiles repo (is_dotfiles_link) and dangling symlinks are passed over:
+# they are reported and left in place. Bumps
+# RESTORED (if used) so callers can report a count.
 #
 # assume_free (default false): the caller already removed (or, under --dry-run,
 # would remove) whatever was at <dst>, so the path is about to be free. Only
@@ -95,12 +200,18 @@ restore_latest_backup() {
 	local dst="$1"
 	local assume_free="${2:-false}"
 	local backups=( "$dst".backup_dqna64.* )
+	local latest="" i others=0
 
-	if [ ${#backups[@]} -eq 0 ]; then
-		return 0
-	fi
-
-	local latest="${backups[${#backups[@]}-1]}"
+	for (( i = ${#backups[@]} - 1; i >= 0; i-- )); do
+		if [ -n "$latest" ]; then
+			others=$((others + 1))
+		elif is_dotfiles_link "${backups[$i]}" || { [ -L "${backups[$i]}" ] && [ ! -e "${backups[$i]}" ]; }; then
+			echo_note "  Passing over ${backups[$i]}: a link to dotfiles or to a missing file, not your content."
+		else
+			latest="${backups[$i]}"
+		fi
+	done
+	[ -n "$latest" ] || return 0
 
 	if ! { [ "$DRY_RUN" = "true" ] && [ "$assume_free" = "true" ]; } \
 		&& { [ -e "$dst" ] || [ -L "$dst" ]; }; then
@@ -112,8 +223,8 @@ restore_latest_backup() {
 	do_cmd mv "$latest" "$dst"
 	RESTORED=$(( ${RESTORED:-0} + 1 ))
 
-	if [ ${#backups[@]} -gt 1 ]; then
-		echo_note "  ($((${#backups[@]} - 1)) older backup(s) for this path left in place.)"
+	if [ "$others" -gt 0 ]; then
+		echo_note "  ($others older backup(s) for this path left in place.)"
 	fi
 }
 
