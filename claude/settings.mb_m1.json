@@ -39,18 +39,27 @@
       "Bash(pwd)",
       "Bash(echo *)",
       "Bash(printf *)",
-      "Bash(date *)"
+      "Bash(date *)",
+      "Bash(~/.config/iterm2/it2 session set-var --peer-name Browser user.browserURL:*)"
     ]
   },
-  "model": "opus",
   "hooks": {
-    "SessionStart": [
+    "Notification": [
       {
-        "matcher": "",
         "hooks": [
           {
             "type": "command",
-            "command": "\"${DOTFILES_DIR:-$HOME/dotfiles_dqna64}/utils/agent-log/agent-log.sh\" session-start claude"
+            "command": "/Users/me/.config/iterm2/cc-status"
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/me/.config/iterm2/cc-status"
           }
         ]
       }
@@ -64,6 +73,53 @@
             "command": "\"${DOTFILES_DIR:-$HOME/dotfiles_dqna64}/utils/agent-log/agent-log.sh\" tool claude"
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/me/.config/iterm2/cc-status"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/me/.config/iterm2/cc-status"
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/me/.config/iterm2/cc-status"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${DOTFILES_DIR:-$HOME/dotfiles_dqna64}/utils/agent-log/agent-log.sh\" session-start claude"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/me/.config/iterm2/cc-status"
+          }
+        ]
       }
     ],
     "Stop": [
@@ -75,25 +131,65 @@
             "command": "\"${DOTFILES_DIR:-$HOME/dotfiles_dqna64}/utils/agent-log/agent-log.sh\" turn-end claude"
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/me/.config/iterm2/cc-status"
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/me/.config/iterm2/cc-status"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/me/.config/iterm2/cc-status"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/me/.config/iterm2/cc-status"
+          }
+        ]
       }
     ]
   },
   "enableWorkflows": true,
   "enabledPlugins": {
+    "mattpocock-skills@claude-plugins-official": true,
     "typescript-lsp@claude-plugins-official": true
   },
   "effortLevel": "high",
   "modelSettings": {
-    "claude-sonnet-5": {
-      "effortLevel": "medium"
-    },
     "claude-opus-5": {
       "effortLevel": "high"
     },
     "claude-opus-5-5": {
       "effortLevel": "high"
+    },
+    "claude-sonnet-5": {
+      "effortLevel": "medium"
     }
   },
   "theme": "dark",
+  "switchModelsOnFlag": false,
   "agentPushNotifEnabled": true
 }
