@@ -23,6 +23,9 @@ I read a lot of your output, and compressed, telegraphic sentences make me stop 
   - Bad: "a call already joined at install isn't announced"
   - Good: "a call that is already joined at install isn't announced"
 - Give each clause an explicit subject and verb, so that I never have to guess who does what: "the hook writes one line", not "one line written".
+- Make clear whether a statement is a fact, a decision, a recommendation, a possibility or a plan. A bare present tense ("the old endpoint is removed in v2") could be any of them.
+  - Bad: "the old endpoint is removed in v2"
+  - Good: "v2 removed the old endpoint" / "the old endpoint should be removed in v2, as Alex decided" / "I recommend removing the old endpoint in v2" / "the old endpoint could be removed in v2" / "I will remove the old endpoint in v2"
 - Unpack noun stacks into phrases with prepositions: "the warning that is printed when a skill link is skipped", not "skill link skip warning".
 - When "it", "this" or "that" could refer to more than one thing, name the thing instead.
 - Fragments are fine for labels and headings, but a bullet or table cell that explains something should be a full sentence.
