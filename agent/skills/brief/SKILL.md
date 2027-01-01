@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 The user asked a side question, not a task. They want the answer and nothing
 else. This overrides the global response-style instructions for this one turn:
-no TL;DR-then-detail structure, no next-step options, no question-quality
+no closing TL;DR, no next-step options, no question-quality
 assessment.
 
 ## Rules
